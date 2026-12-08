@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ФСВНГ • Академия — Медицинские карты</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚕️</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1524; --panel:#122036; --panel2:#1a2c47; --line:#2b4062;
+    --gold:#d8b45a; --gold-dim:#8f793d; --text:#dce3ee; --muted:#8fa0b8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Roboto Condensed',Arial,sans-serif;
+       min-height:100vh; padding:20px 14px 60px;}
+  .wrap{max-width:1200px; margin:0 auto;}
+  .org{font-family:'Roboto Mono',monospace; font-size:10px; letter-spacing:.35em;
+       color:var(--gold-dim); text-transform:uppercase; text-align:center;}
+  h1{font-size:26px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold);
+     text-align:center; margin:6px 0 2px; font-weight:700;}
+  .tag{text-align:center; font-family:'Roboto Mono',monospace; font-size:10px; color:var(--muted);
+       letter-spacing:.3em; text-transform:uppercase; margin-top:4px;}
+  .rule{height:2px; margin:14px 0 18px;
+        background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);}
+  .rules{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold-dim);
+         padding:14px 18px; margin-bottom:18px; font-size:14px; line-height:1.7;}
+  .rules b{color:var(--gold);}
+  /* layout */
+  .layout{display:grid; grid-template-columns:320px 1fr; gap:20px;}
+  @media(max-width:900px){.layout{grid-template-columns:1fr;}}
+  aside{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold-dim);
+        padding:16px; box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  main{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold-dim);
+       padding:20px 22px; box-shadow:0 4px 14px rgba(0,0,0,.35); min-height:400px;}
+  .panel h2, aside h2{font-size:13px; letter-spacing:.25em; color:var(--gold);
+      text-transform:uppercase; margin-bottom:14px;}
+  /* controls */
+  input,select,textarea{width:100%; background:var(--panel2); border:1px solid var(--line);
+      color:var(--text); padding:9px 11px; font-family:'Roboto Mono',monospace; font-size:13px; outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold-dim);}
+  textarea{resize:vertical; min-height:56px;}
+  label{display:block; font-family:'Roboto Mono',monospace; font-size:10px; letter-spacing:.15em;
+        text-transform:uppercase; color:var(--muted); margin:12px 0 5px;}
+  label:first-child{margin-top:0;}
+  button{cursor:pointer; border:1px solid var(--gold-dim);
+      background:linear-gradient(180deg,rgba(216,180,90,.16),rgba(216,180,90,.05));
+      color:var(--gold); font-family:'Roboto Mono',monospace; font-size:11px;
+      letter-spacing:.15em; text-transform:uppercase; padding:10px 12px; transition:.15s;}
+  button:hover{background:rgba(216,180,90,.28);}
+  button.ghost{border-color:var(--line); color:var(--muted); background:transparent;}
+  button.ghost:hover{color:var(--text); border-color:var(--muted);}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  .btnrow button{flex:1; min-width:150px;}
+  /* cards list */
+  .card-item{border:1px solid var(--line); background:var(--panel2); padding:11px 12px;
+      margin-bottom:10px; cursor:pointer; position:relative;}
+  .card-item:hover{border-color:var(--gold-dim);}
+  .card-item.sel{border-color:var(--gold); background:rgba(216,180,90,.08);}
+  .card-item .n{font-size:15px; color:var(--text); font-weight:700;}
+  .card-item .m{font-family:'Roboto Mono',monospace; font-size:10px; color:var(--muted); margin-top:3px;}
+  .card-item.closed{opacity:.55;}
+  .card-item .st{float:right; font-family:'Roboto Mono',monospace; font-size:9px;
+      letter-spacing:.1em; padding:2px 6px; border:1px solid var(--gold-dim); color:var(--gold);}
+  .card-item .st.off{border-color:var(--line); color:var(--muted);}
+  .mini{position:absolute; right:8px; bottom:8px; display:flex; gap:6px;}
+  .mini button{padding:3px 7px; font-size:10px;}
+  .empty{text-align:center; color:var(--muted); font-family:'Roboto Mono',monospace;
+         font-size:12px; padding:30px 10px; letter-spacing:.1em;}
+  /* options */
+  .opts{display:flex; gap:8px; flex-wrap:wrap;}
+  .opt{flex:1; min-width:70px; text-align:center; padding:8px 6px; border:1px solid var(--line);
+       background:var(--panel2); cursor:pointer; font-family:'Roboto Mono',monospace; font-size:12px;
+       color:var(--muted); user-select:none; transition:.15s;}
+  .opt:hover{border-color:var(--gold-dim);}
+  .opt.sel{border-color:var(--gold); color:var(--gold); background:rgba(216,180,90,.1);}
+  .abs-row{display:flex; gap:8px; align-items:flex-start;}
+  .abs-row textarea{flex:1;}
+  .abs-row button{white-space:nowrap; font-size:10px; padding:8px 10px;}
+  /* entries */
+  .entry{border:1px solid var(--line); background:var(--panel2); padding:12px; margin-bottom:10px; position:relative;}
+  .entry .del{position:absolute; top:8px; right:8px; border:none; background:none;
+      color:var(--muted); cursor:pointer; font-size:15px; padding:2px 6px;}
+  .entry .del:hover{color:var(--gold);}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media(max-width:640px){.row2{grid-template-columns:1fr;}}
+  .sec-title{font-family:'Roboto Mono',monospace; font-size:11px; letter-spacing:.25em;
+      color:var(--gold); text-transform:uppercase; border-bottom:1px solid var(--gold-dim);
+      padding-bottom:6px; margin:22px 0 4px;}
+  .sec-title:first-of-type{margin-top:0;}
+  /* doc preview */
+  #docWrap{display:none; margin-top:24px;}
+  #doc{background:var(--panel); border:1px solid var(--line); padding:28px 30px;
+       box-shadow:0 4px 14px rgba(0,0,0,.35);}
+  #doc .doc-org{font-family:'Roboto Mono',monospace; font-size:10px; letter-spacing:.3em;
+                color:var(--gold-dim); text-align:center; text-transform:uppercase;}
+  #doc .doc-title{text-align:center; color:var(--gold); font-size:20px; letter-spacing:.15em;
+                  text-transform:uppercase; margin:8px 0 2px; font-weight:700;}
+  #doc .doc-sub{text-align:center; font-family:'Roboto Mono',monospace; font-size:10px;
+                color:var(--muted); letter-spacing:.25em; text-transform:uppercase;}
+  #doc table{width:100%; border-collapse:collapse; margin-top:16px;}
+  #doc td{border:1px solid var(--line); padding:8px 12px; font-size:13px; vertical-align:top;}
+  #doc td.k{width:36%; color:var(--muted); font-family:'Roboto Mono',monospace; font-size:10px;
+            letter-spacing:.06em; text-transform:uppercase;}
+  #doc .sep td{background:var(--panel2); color:var(--gold); font-size:11px;
+               font-family:'Roboto Mono',monospace; letter-spacing:.2em; text-transform:uppercase;}
+  .hint{text-align:center; font-family:'Roboto Mono',monospace; font-size:10px; color:var(--muted);
+        letter-spacing:.15em; text-transform:uppercase; margin:14px 0 8px;}
+  /* log panel */
+  #logPanel{display:none; position:fixed; inset:0; background:rgba(4,9,18,.8); z-index:50;
+      padding:40px 16px; overflow:auto;}
+  #logPanel .box{max-width:640px; margin:0 auto; background:var(--panel); border:1px solid var(--gold-dim);
+      padding:22px;}
+  #logPanel h3{color:var(--gold); letter-spacing:.2em; font-size:14px; text-transform:uppercase; margin-bottom:14px;}
+  #logPanel .l{font-family:'Roboto Mono',monospace; font-size:11px; color:var(--muted);
+      border-bottom:1px dashed var(--line); padding:6px 0;}
+  #logPanel .l b{color:var(--text); font-weight:400;}
+  .topbar{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;}
+  .topbar button{font-size:10px; padding:8px 12px;}
+  #toast{position:fixed; bottom:26px; left:50%; transform:translateX(-50%);
+         background:var(--panel2); border:1px solid var(--gold-dim); color:var(--gold);
+         padding:10px 22px; font-family:'Roboto Mono',monospace; font-size:12px;
+         letter-spacing:.1em; opacity:0; pointer-events:none; transition:.3s; z-index:99;}
+  #toast.show{opacity:1;}
+  /* locked mode */
+  body.locked .edit, body.locked .addbtn{pointer-events:none; opacity:.45;}
+  /* footer */
+  .footer{margin-top:26px; text-align:center; border-top:1px solid var(--line); padding-top:16px;}
+  .footer a{color:var(--gold); font-family:'Roboto Mono',monospace; font-size:12px;
+      letter-spacing:.2em; text-transform:uppercase; text-decoration:none;
+      border-bottom:1px dashed var(--gold-dim); padding-bottom:2px;}
+  .footer a:hover{color:#f0d68c; border-bottom-style:solid;}
+  .footer .fline{font-family:'Roboto Mono',monospace; font-size:9px; color:var(--muted);
+      letter-spacing:.25em; text-transform:uppercase; margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="org">ФСВНГ • Академия войск Национальной гвардии</div>
+  <h1>Медицинское подразделение</h1>
+  <div class="tag">Медицинские карты военнослужащих</div>
+  <div class="rule"></div>
+
+  <div class="topbar">
+    <button onclick="showLog()">Журнал действий</button>
+    <button class="ghost" onclick="pinAction()" id="pinBtn">Установить PIN</button>
+  </div>
+
+  <div class="rules">
+    📌 <b>Медицинские карты</b> — раздел для ведения медкарт военнослужащих: история обращений, обследований и заключений.<br>
+    📋 Карта (ф. 3) заводится при первом обращении и ведётся по ходу службы.<br>
+    📋 Все записи вносятся только медицинскими сотрудниками.<br>
+    ⛔ <b>Разглашение содержимого карт вне служебной необходимости запрещено (п. 12.5 регламента).</b>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <h2>Карты <span id="cnt" style="color:var(--muted);font-size:10px;"></span></h2>
+      <input id="search" placeholder="Поиск по ФИО / ID" oninput="renderList()">
+      <label>Сортировка</label>
+      <select id="sortBy" onchange="renderList()">
+        <option value="upd">По последнему изменению</option>
+        <option value="fio">По ФИО</option>
+        <option value="created">По дате заведения</option>
+      </select>
+      <div class="btnrow"><button class="addbtn" onclick="newCard()">+ Новая карта</button></div>
+      <div id="cardsList" style="margin-top:14px;"></div>
+    </aside>
+
+    <main id="cardArea">
+      <div class="empty">Карта не выбрана.<br>Выберите карту слева или создайте новую.</div>
+    </main>
+  </div>
+
+  <div id="docWrap">
+    <div class="hint">Скачайте изображение и прикрепите его к сообщению в Discord.</div>
+    <div id="doc"></div>
+    <div class="btnrow">
+      <button onclick="dlPNG()">Скачать карту PNG</button>
+      <button onclick="copyDiscord()">Копировать для Discord</button>
+      <button class="ghost" onclick="printPDF()">Сохранить PDF / печать</button>
+      <button class="ghost" onclick="dlTXT()">Скачать TXT</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="https://discord.com/channels/@favorites/1579487523472679003" target="_blank" rel="noopener">📎 Discord подразделения</a>
+    <div class="fline">ФСВНГ • Академия войск Национальной гвардии • Медицинское подразделение</div>
+  </div>
+
+</div>
+
+<div id="logPanel" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box">
+    <h3>Журнал действий</h3>
+    <div id="logList"></div>
+    <div class="btnrow">
+      <button class="ghost" onclick="clearLog()">Очистить журнал</button>
+      <button class="ghost" onclick="document.getElementById('logPanel').style.display='none'">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══ ДАННЫЕ ═══ */
+const KEY='fsvng_medcards_v3';
+let S = load();
+let cur = null;
+
+function load(){
+  try{ const d=JSON.parse(localStorage.getItem(KEY));
+    if(d && d.cards) return d;
+  }catch(e){}
+  return {cards:[], log:[], pin:'', locked:false};
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function log(msg){
+  S.log.unshift({t:new Date().toLocaleString('ru-RU'), m:msg});
+  S.log=S.log.slice(0,200); save();
+}
+function toast(msg){
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200);
+}
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const nowISO = () => new Date().toISOString().slice(0,10);
+const $ = id => document.getElementById(id);
+
+/* ═══ PIN ═══ */
+function applyLock(){
+  document.body.classList.toggle('locked', !!(S.pin && S.locked));
+  $('pinBtn').textContent = S.pin ? (S.locked?'Разблокировать':'Заблокировать') : 'Установить PIN';
+}
+function pinAction(){
+  if(!S.pin){
+    const p=prompt('Задайте PIN-код для редактирования:'); if(!p) return;
+    S.pin=p; S.locked=true; log('Установлен PIN-код, редактирование заблокировано');
+    save(); applyLock(); toast('PIN установлен — редактирование заблокировано'); return;
+  }
+  if(S.locked){
+    const p=prompt('Введите PIN-код:');
+    if(p===S.pin){ S.locked=false; log('Редактирование разблокировано'); save(); applyLock(); toast('Разблокировано'); renderAll(); }
+    else toast('Неверный PIN');
+  }else{
+    S.locked=true; log('Редактирование заблокировано'); save(); applyLock(); toast('Заблокировано');
+  }
+}
+
+/* ═══ КАРТЫ ═══ */
+function newCard(){
+  const c={id:Date.now(), fio:'', pid:'', created:nowISO(), updated:Date.now(),
+           status:'active', chronic:'', meds:'', allergies:'', lead:'', visits:[], vvk:[]};
+  S.cards.unshift(c); cur=c.id; log('Создана карта (новая)'); save(); renderAll();
+}
+function getCur(){ return S.cards.find(c=>c.id===cur); }
+function touch(c){ c.updated=Date.now(); save(); }
+
+function renderList(){
+  const q=($('search').value||'').toLowerCase();
+  let list=S.cards.filter(c=>(c.fio+' '+c.pid).toLowerCase().includes(q));
+  const sort=$('sortBy').value;
+  list.sort((a,b)=> sort==='fio' ? (a.fio||'').localeCompare(b.fio||'')
+    : sort==='created' ? (b.created||'').localeCompare(a.created||'')
+    : b.updated-a.updated);
+  $('cnt').textContent = `• всего ${S.cards.length}, активных ${S.cards.filter(c=>c.status==='active').length}`;
+  $('cardsList').innerHTML = list.length ? list.map(c=>`
+    <div class="card-item ${c.id===cur?'sel':''} ${c.status==='closed'?'closed':''}" onclick="openCard(${c.id})">
+      <span class="st ${c.status==='active'?'':'off'}">${c.status==='active'?'АКТИВНА':'ЗАКРЫТА'}</span>
+      <div class="n">${esc(c.fio||'Без ФИО')}</div>
+      <div class="m">ID: ${esc(c.pid||'—')} • заведена ${esc(c.created||'—')}<br>
+      обращений: ${c.visits.length} • ВВК: ${c.vvk.length} • изменена ${new Date(c.updated).toLocaleDateString('ru-RU')}</div>
+      <div class="mini">
+        <button class="ghost" onclick="event.stopPropagation();dupCard(${c.id})" title="Дублировать">⧉</button>
+        <button class="ghost" onclick="event.stopPropagation();delCard(${c.id})" title="Удалить">✕</button>
+      </div>
+    </div>`).join('')
+  : '<div class="empty">Карт нет.<br>Нажмите «+ Новая карта».</div>';
+}
+function openCard(id){ cur=id; renderList(); renderCard(); window.scrollTo({top:0,behavior:'smooth'}); }
+function dupCard(id){
+  const c=S.cards.find(x=>x.id===id); if(!c) return;
+  const copy=JSON.parse(JSON.stringify(c)); copy.id=Date.now(); copy.fio=c.fio+' (копия)';
+  S.cards.unshift(copy); log('Дублирована карта: '+(c.fio||'без ФИО')); save(); renderList(); toast('Карта продублирована');
+}
+function delCard(id){
+  const c=S.cards.find(x=>x.id===id); if(!c) return;
+  if(!confirm('Удалить карту «'+(c.fio||'без ФИО')+'»? Действие необратимо.')) return;
+  S.cards=S.cards.filter(x=>x.id!==id); if(cur===id) cur=null;
+  log('Удалена карта: '+(c.fio||'без ФИО')); save(); renderAll(); toast('Карта удалена');
+}
+
+/* ═══ РЕНДЕР КАРТЫ ═══ */
+function renderCard(){
+  const c=getCur();
+  if(!c){ $('cardArea').innerHTML='<div class="empty">Карта не выбрана.<br>Выберите карту слева или создайте новую.</div>'; return; }
+  $('cardArea').innerHTML = `
+  <h2 style="font-size:14px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;">
+    Форма № 3. Медицинская карта</h2>
+
+  <div class="edit">
+    <div class="row2">
+      <div><label>ФИО</label><input data-f="fio" value="${esc(c.fio)}" placeholder="Иванов Иван Иванович"></div>
+      <div><label>ID</label><input data-f="pid" value="${esc(c.pid)}" placeholder="@user_id / static ID"></div>
+      <div><label>Дата заведения</label><input type="date" data-f="created" value="${esc(c.created)}"></div>
+      <div><label>Статус карты</label>
+        <div class="opts" id="stOpts">
+          <div class="opt ${c.status==='active'?'sel':''}" data-v="active" onclick="setStatus('active')">Активна</div>
+          <div class="opt ${c.status==='closed'?'sel':''}" data-v="closed" onclick="setStatus('closed')">Закрыта</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title edit">── Общие сведения ──</div>
+  <div class="edit">
+    <label>Хронические заболевания</label>
+    <div class="abs-row"><textarea data-f="chronic" placeholder="Отсутствуют / указать">${esc(c.chronic)}</textarea>
+      <button class="ghost" onclick="abs('chronic')">Отсутствуют</button></div>
+    <label>Принимаемые препараты</label>
+    <div class="abs-row"><textarea data-f="meds" placeholder="Не принимает / указать">${esc(c.meds)}</textarea>
+      <button class="ghost" onclick="abs('meds')">Не принимает</button></div>
+    <label>Аллергии</label>
+    <div class="abs-row"><textarea data-f="allergies" placeholder="Отсутствуют / указать">${esc(c.allergies)}</textarea>
+      <button class="ghost" onclick="abs('allergies')">Отсутствуют</button></div>
+  </div>
+
+  <div class="sec-title edit">── История обращений ──</div>
+  <div id="visits">${c.visits.map((v,i)=>visitHTML(i,v)).join('') || '<div class="empty" style="padding:14px;">Записей пока нет.</div>'}</div>
+  <div class="btnrow edit"><button class="addbtn" onclick="addVisit()">+ Добавить запись об обращении</button></div>
+
+  <div class="sec-title edit">── Заключения ВВК ──</div>
+  <div id="vvks">${c.vvk.map((v,i)=>vvkHTML(i,v)).join('') || '<div class="empty" style="padding:14px;">Заключений пока нет.</div>'}</div>
+  <div class="btnrow edit"><button class="addbtn" onclick="addVvk()">+ Добавить заключение ВВК</button></div>
+
+  <div class="edit">
+    <label>Ведущий сотрудник</label>
+    <input data-f="lead" value="${esc(c.lead)}" placeholder="Имя Фамилия | Статический ID">
+  </div>
+
+  <div class="btnrow">
+    <button class="edit" onclick="buildDoc()">Сформировать карту</button>
+    <button class="edit ghost" onclick="exportCard(${c.id})">Экспорт карты (JSON)</button>
+  </div>`;
+}
+function visitHTML(i,v){ return `
+  <div class="entry edit">
+    <button class="del" onclick="delVisit(${i})">✕</button>
+    <div class="row2">
+      <div><label>Дата</label><input type="date" data-vf="${i}" data-k="date" value="${esc(v.date)}"></div>
+      <div><label>Повод обращения</label><input data-vf="${i}" data-k="reason" value="${esc(v.reason)}" placeholder="Обращение / травма / плановое"></div>
+      <div style="grid-column:1/-1;"><label>Проведённые мероприятия</label>
+        <textarea data-vf="${i}" data-k="actions" placeholder="Осмотр, обследование, назначения">${esc(v.actions)}</textarea></div>
+      <div><label>Заключение</label><input data-vf="${i}" data-k="concl" value="${esc(v.concl)}" placeholder="Заключение по обращению"></div>
+      <div><label>Сотрудник</label><input data-vf="${i}" data-k="staff" value="${esc(v.staff)}" placeholder="Имя Фамилия | ID"></div>
+    </div>
+  </div>`; }
+function vvkHTML(i,v){ return `
+  <div class="entry edit">
+    <button class="del" onclick="delVvk(${i})">✕</button>
+    <div class="row2">
+      <div><label>Дата</label><input type="date" data-wf="${i}" data-k="date" value="${esc(v.date)}"></div>
+      <div><label>Состав комиссии</label><input data-wf="${i}" data-k="comp" value="${esc(v.comp)}" placeholder="Имя, Имя, Имя"></div>
+    </div>
+    <label>Категория годности</label>
+    <div class="opts">
+      ${['А','Б','В','Д'].map(k=>`<div class="opt ${v.cat===k?'sel':''}" onclick="setCat(${i},'${k}')">${k}</div>`).join('')}
+    </div>
+  </div>`; }
+
+/* ═══ ИЗМЕНЕНИЯ (автосохранение) ═══ */
+document.addEventListener('input', e=>{
+  const t=e.target, c=getCur(); if(!c) return;
+  let changed=false;
+  if(t.dataset.f!==undefined && t.dataset.f!==''){ c[t.dataset.f]=t.value; changed=true; }
+  if(t.dataset.vf!==undefined){ c.visits[+t.dataset.vf][t.dataset.k]=t.value; changed=true; }
+  if(t.dataset.wf!==undefined){ c.vvk[+t.dataset.wf][t.dataset.k]=t.value; changed=true; }
+  if(changed){ touch(c); if(t.dataset.f==='fio'||t.dataset.f==='pid') renderList(); }
+});
+function abs(f){ const c=getCur(); if(!c) return;
+  c[f] = f==='meds' ? 'Не принимает' : 'Отсутствуют'; touch(c); renderCard(); toast('Заполнено'); }
+function setStatus(v){ const c=getCur(); if(!c) return; c.status=v; touch(c);
+  log('Статус карты «'+(c.fio||'без ФИО')+'»: '+(v==='active'?'активна':'закрыта')); renderAll(); }
+function setCat(i,k){ const c=getCur(); if(!c) return; c.vvk[i].cat=k; touch(c); renderCard(); }
+function addVisit(){ const c=getCur(); if(!c) return;
+  c.visits.push({date:nowISO(),reason:'',actions:'',concl:'',staff:''});
+  log('Добавлена запись об обращении: '+(c.fio||'без ФИО')); touch(c); renderCard(); }
+function delVisit(i){ const c=getCur(); if(!c) return; c.visits.splice(i,1); log('Удалена запись об обращении'); touch(c); renderCard(); }
+function addVvk(){ const c=getCur(); if(!c) return;
+  c.vvk.push({date:nowISO(),cat:'',comp:''});
+  log('Добавлено заключение ВВК: '+(c.fio||'без ФИО')); touch(c); renderCard(); }
+function delVvk(i){ const c=getCur(); if(!c) return; c.vvk.splice(i,1); log('Удалено заключение ВВК'); touch(c); renderCard(); }
+
+/* ═══ ЭКСПОРТ ═══ */
+let docHTML='';
+function buildDoc(){
+  const c=getCur(); if(!c) return;
+  const vrows=c.visits.map(v=>`<tr><td class="k">Обращение ${esc(v.date||'—')}</td>
+    <td class="v">Повод: ${esc(v.reason||'—')} • Мероприятия: ${esc(v.actions||'—')}<br>
+    Заключение: ${esc(v.concl||'—')} • Сотрудник: ${esc(v.staff||'—')}</td></tr>`).join('');
+  const wrows=c.vvk.map(v=>`<tr><td class="k">ВВК ${esc(v.date||'—')}</td>
+    <td class="v">Категория: <b style="color:var(--gold)">${esc(v.cat||'—')}</b> • Комиссия: ${esc(v.comp||'—')}</td></tr>`).join('');
+  $('doc').innerHTML = `
+    <div class="doc-org">ФСВНГ • Академия войск Национальной гвардии</div>
+    <div class="doc-title">Форма № 3</div>
+    <div class="doc-sub">Медицинская карта • Служебная документация</div>
+    <table>
+      <tr class="sep"><td colspan="2">ОБЩИЕ СВЕДЕНИЯ</td></tr>
+      <tr><td class="k">ФИО</td><td class="v">${esc(c.fio||'—')}</td></tr>
+      <tr><td class="k">ID</td><td class="v">${esc(c.pid||'—')}</td></tr>
+      <tr><td class="k">Дата заведения</td><td class="v">${esc(c.created||'—')}</td></tr>
+      <tr><td class="k">Хронические заболевания</td><td class="v">${esc(c.chronic||'Отсутствуют')}</td></tr>
+      <tr><td class="k">Принимаемые препараты</td><td class="v">${esc(c.meds||'Не принимает')}</td></tr>
+      <tr><td class="k">Аллергии</td><td class="v">${esc(c.allergies||'Отсутствуют')}</td></tr>
+      <tr class="sep"><td colspan="2">ИСТОРИЯ ОБРАЩЕНИЙ</td></tr>
+      ${vrows||'<tr><td class="k">—</td><td class="v">Записей нет</td></tr>'}
+      <tr class="sep"><td colspan="2">ЗАКЛЮЧЕНИЯ ВВК</td></tr>
+      ${wrows||'<tr><td class="k">—</td><td class="v">Заключений нет</td></tr>'}
+      <tr class="sep"><td colspan="2">ВЕДУЩИЙ СОТРУДНИК</td></tr>
+      <tr><td class="k">Ведущий сотрудник</td><td class="v">${esc(c.lead||'—')}</td></tr>
+      <tr><td class="k">Статус карты</td><td class="v">${c.status==='active'?'Активна':'Закрыта'}</td></tr>
+    </table>`;
+  docHTML=$('doc').innerHTML;
+  $('docWrap').style.display='block';
+  $('docWrap').scrollIntoView({behavior:'smooth'});
+  log('Сформирован бланк карты: '+(c.fio||'без ФИО')); save();
+  toast('Карта сформирована');
+}
+function dlPNG(){
+  html2canvas($('doc'),{backgroundColor:'#122036',scale:2}).then(cn=>{
+    const a=document.createElement('a');
+    a.download='forma_3_medkarta_'+Date.now()+'.png'; a.href=cn.toDataURL('image/png'); a.click();
+  });
+}
+function copyDiscord(){
+  const c=getCur(); if(!c) return;
+  let t='**ФСВНГ • Форма № 3. Медицинская карта**\n';
+  t+=`> **ФИО:** ${c.fio||'—'} • **ID:** ${c.pid||'—'} • **Заведена:** ${c.created||'—'}\n`;
+  t+=`> **Хронические заболевания:** ${c.chronic||'Отсутствуют'}\n> **Препараты:** ${c.meds||'Не принимает'}\n> **Аллергии:** ${c.allergies||'Отсутствуют'}\n`;
+  c.visits.forEach(v=>{ t+=`> **Обращение ${v.date||'—'}:** ${v.reason||'—'} — ${v.actions||'—'} — ${v.concl||'—'} — ${v.staff||'—'}\n`; });
+  c.vvk.forEach(v=>{ t+=`> **ВВК ${v.date||'—'}:** категория ${v.cat||'—'} — комиссия: ${v.comp||'—'}\n`; });
+  t+=`> **Ведущий сотрудник:** ${c.lead||'—'} • **Статус:** ${c.status==='active'?'Активна':'Закрыта'}`;
+  navigator.clipboard.writeText(t).then(()=>toast('Скопировано для Discord'));
+}
+function printPDF(){
+  const w=window.open('','_blank');
+  w.document.write('<title>Форма № 3</title><body style="font-family:monospace;padding:30px">'+docHTML+'</body>');
+  w.document.close(); w.print();
+}
+function dlTXT(){
+  const c=getCur(); if(!c) return;
+  let t='=== ФСВНГ • ФОРМА № 3. МЕДИЦИНСКАЯ КАРТА ===\n\n';
+  t+=`ФИО: ${c.fio||'—'}\nID: ${c.pid||'—'}\nДата заведения: ${c.created||'—'}\n\n── Общие сведения ──\n`;
+  t+=`Хронические заболевания: ${c.chronic||'Отсутствуют'}\nПринимаемые препараты: ${c.meds||'Не принимает'}\nАллергии: ${c.allergies||'Отсутствуют'}\n\n── История обращений ──\n`;
+  c.visits.forEach(v=>{ t+=`${v.date||'—'} — ${v.reason||'—'} — ${v.actions||'—'} — ${v.concl||'—'} — ${v.staff||'—'}\n`; });
+  t+='\n── Заключения ВВК ──\n';
+  c.vvk.forEach(v=>{ t+=`${v.date||'—'} — категория ${v.cat||'—'} — ${v.comp||'—'}\n`; });
+  t+=`\nВедущий сотрудник: ${c.lead||'—'}\nСтатус: ${c.status==='active'?'Активна':'Закрыта'}\n`;
+  const b=new Blob([t],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='forma_3_medkarta.txt'; a.click();
+}
+function exportCard(id){
+  const c=S.cards.find(x=>x.id===id); if(!c) return;
+  const b=new Blob([JSON.stringify(c,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+  a.download='medkarta_'+(c.fio||c.id)+'.json'; a.click();
+  log('Экспорт карты в JSON: '+(c.fio||'без ФИО')); save();
+}
+
+/* ═══ ЖУРНАЛ ═══ */
+function showLog(){
+  $('logList').innerHTML = S.log.length ? S.log.map(l=>`<div class="l">${esc(l.t)} — <b>${esc(l.m)}</b></div>`).join('')
+    : '<div class="empty">Журнал пуст.</div>';
+  $('logPanel').style.display='block';
+}
+function clearLog(){ if(!confirm('Очистить журнал действий?')) return; S.log=[]; save(); showLog(); toast('Журнал очищен'); }
+
+/* ═══ СТАРТ ═══ */
+function renderAll(){ renderList(); renderCard(); applyLock(); }
+renderAll();
+</script>
+</body>
+</html>
